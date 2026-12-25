@@ -19,7 +19,9 @@
 ## 界面预览
 
 <p align="center">
-  <img src="assets/preview-control.jpg" width="320" alt="AutoProxy WebUI 界面预览" />
+  <img src="assets/preview-control.jpg" width="300" alt="AutoProxy WebUI 控制面板预览" />
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <img src="assets/preview-apps.jpg" width="300" alt="AutoProxy WebUI 应用白名单预览" />
 </p>
 
 ## 打包与刷入
