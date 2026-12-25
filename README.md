@@ -16,6 +16,12 @@
 - **升级保留配置**：配置和白名单存放在 `/data/adb/auto_proxy/`，覆盖更新模块时不会丢失原有设置。
 - **支持日志查看与导出**：可记录最近 200 条触发和跳过记录，支持一键导出诊断日志到手机 `Download` 目录或直接复制，方便排查问题和反馈 Bug。
 
+## 界面预览
+
+<p align="center">
+  <img src="assets/preview-control.jpg" width="320" alt="AutoProxy WebUI 界面预览" />
+</p>
+
 ## 打包与刷入
 
 1. 直接前往 GitHub **Releases** 下载最新的 `auto_proxy-v*.zip`（之后可在 KernelSU 管理器内直接检查并在线更新），或在 Windows PowerShell 中自行打包：
