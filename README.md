@@ -18,11 +18,11 @@
 
 ## 打包与刷入
 
-1. 在 Windows PowerShell 中重新打包：
+1. 直接前往 GitHub **Releases** 下载最新的 `auto_proxy-v*.zip`（之后可在 KernelSU 管理器内直接检查并在线更新），或在 Windows PowerShell 中自行打包：
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\build.ps1
    ```
-   产物输出至 `dist/auto_proxy-v1.0.0.zip`（已确保 LF 换行、POSIX `/` 路径与 `0755`/`0644` Unix 权限）。
+   本地构建产物输出至 `dist/auto_proxy-v1.0.0.zip`（已确保 LF 换行、POSIX `/` 路径与 `0755`/`0644` Unix 权限）。
 2. 将 `.zip` 传至手机，在 **KernelSU 管理器 → 模块 → 安装** 中刷入并重启。
 3. 重启后在模块列表中点击 **AutoProxy for KSU → 打开 WebUI** 进行配置。
 
