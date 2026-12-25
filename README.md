@@ -8,44 +8,13 @@
 
 ## 核心特性
 
-- **纯事件驱动，零轮询**：通过 `logcat -b events` 阻塞监听 `wm_set_resumed_activity`，静止与息屏时内核态休眠、`0%` CPU、不持 WakeLock、不使用无障碍服务。
-- **零子进程风暴**：守护进程主循环使用纯 POSIX Shell 内置字符串截断与 `case` 匹配，仅在真正命中白名单应用时才检查 `tun*` 与执行拉起。
-- **只负责自动开启，不自动关闭**：切到白名单外网应用时静默拉起代理；断开时通过控制中心快捷磁贴或通知栏手动关闭。
-- **多客户端兼容**：
-  - **FlClash（默认）**：`am start --user 0 -p com.follow.clash -a com.follow.clash.action.START`（兼容新版 `QuickActionActivity` 与旧版 `TempActivity`）
-  - **CMFA**：`am start --user 0 -n com.github.metacubex.clash.meta/com.github.kr328.clash.ExternalControlActivity -a com.github.metacubex.clash.meta.action.START_CLASH`
-  - **自定义命令**：支持填写任意单行 Root 启动命令
-- **配置与程序分离**：持久化数据位于 `/data/adb/auto_proxy/`，覆盖升级模块不丢失白名单与设置。
-- **热更新免重启**：WebUI 修改任何配置均采用原子写入并向守护进程发送 `USR1` 信号，立即生效。
-- **MIUIX 风格 WebUI**：原生 HTML/CSS/JS（零构建依赖），支持浅色/深色/跟随系统主题、贴底与悬浮胶囊底栏切换、顶部/底部安全区适配、应用图标渲染（`ksu://icon/<pkg>`）、常用外网 App 快捷预置、实时运行日志及一键导出/复制诊断日志。
-
-## 目录结构
-
-```text
-auto_proxy/
-├── module.prop                       # 模块元信息
-├── customize.sh                      # 安装脚本（创建数据目录、保留旧配置、设置权限）
-├── service.sh                        # 开机完成后启动守护进程
-├── uninstall.sh                      # 卸载脚本（停止守护进程、清理临时文件）
-├── META-INF/com/google/android/      # 标准 KSU / Magisk 刷入存根
-├── bin/
-│   ├── watcher.sh                    # 纯事件驱动守护进程
-│   └── control.sh                    # 状态查询、热重载、原子写入、日志与测试拉起 CLI
-└── webroot/                          # KernelSU WebUI（MIUIX 风格）
-    ├── icon.svg
-    ├── index.html
-    ├── style.css
-    └── app.js
-```
-
-持久化数据目录（手机端）：
-
-```text
-/data/adb/auto_proxy/
-├── config.conf                       # 基础配置（总开关、客户端模式、防重复触发间隔、日志开关、多 VPN 兼容模式、自定义命令）
-├── apps.list                         # 白名单包名（每行一个）
-└── runtime.log                       # 运行日志（仅保留最近 200 条，超出自动覆盖旧日志）
-```
+- **打开指定应用自动开代理**：勾选需要走代理的应用后，切到这些应用时会自动开启代理；如果代理已经开启，则会直接跳过，不会重复启动或断流。
+- **只负责自动开启，不自动关闭**：切回普通应用时不会自动断开代理，需要关闭时从系统控制中心或通知栏手动关闭即可，避免来回切换导致断连。
+- **省电、低占用**：监听系统的应用切换事件，无需后台定时轮询，也不需要无障碍服务；平时未切到目标应用时几乎不占 CPU，不影响息屏休眠。
+- **支持多种代理客户端**：内置 **FlClash（默认）** 和 **Clash Meta for Android (CMFA)**，也支持填写任意单行 Root 启动命令以适配其他代理软件。
+- **自带管理页面，修改立即生效**：在 KernelSU 管理器中打开模块 WebUI 即可管理应用列表、切换代理软件、设置防重复触发间隔以及开启多 VPN 兼容模式，修改后立即生效，无需重启手机。
+- **升级保留配置**：配置和白名单存放在 `/data/adb/auto_proxy/`，覆盖更新模块时不会丢失原有设置。
+- **支持日志查看与导出**：可记录最近 200 条触发和跳过记录，支持一键导出诊断日志到手机 `Download` 目录或直接复制，方便排查问题和反馈 Bug。
 
 ## 打包与刷入
 
