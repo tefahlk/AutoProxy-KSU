@@ -4,6 +4,7 @@
   const CTRL = '/data/adb/modules/auto_proxy/bin/control.sh';
   const FLCLASH_CMD = 'am start --user 0 -p com.follow.clash -a com.follow.clash.action.START';
   const CMFA_CMD = 'am start --user 0 -n com.github.metacubex.clash.meta/com.github.kr328.clash.ExternalControlActivity -a com.github.metacubex.clash.meta.action.START_CLASH';
+  const GITHUB_URL = 'https://github.com/tefahlk/AutoProxy-KSU';
 
   // 常见外网应用快捷预置
   const PRESET_APPS = [
@@ -1086,10 +1087,18 @@
       });
     });
 
-    // 设置弹窗 -> 使用与验收指引
-    document.getElementById('btnOpenGuideFromSettings').addEventListener('click', () => {
+    // 设置弹窗 -> GitHub 开源仓库
+    document.getElementById('btnOpenGithubRepo').addEventListener('click', async () => {
+      if (isKsuEnv) {
+        const res = await ksuExec(`am start --user 0 -a android.intent.action.VIEW -d '${GITHUB_URL}' </dev/null >/dev/null 2>&1`);
+        if (res.errno === 0) {
+          closeSheet('settingsSheet');
+          showToast('正在打开 GitHub 仓库...');
+          return;
+        }
+      }
+      window.open(GITHUB_URL, '_blank', 'noopener,noreferrer');
       closeSheet('settingsSheet');
-      openSheet('guideSheet');
     });
 
     // 总开关

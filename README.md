@@ -1,4 +1,8 @@
-# AutoProxy for KSU
+<p align="center">
+  <img src="assets/icon.png" width="96" height="96" alt="AutoProxy for KSU" />
+</p>
+
+<h1 align="center">AutoProxy for KSU</h1>
 
 面向 **Android 17（API 37）+ KernelSU** 的按需自动开启代理模块，内置 **MIUIX（HyperOS）风格 WebUI**，支持 **FlClash / Clash Meta for Android (CMFA) / 自定义命令** 无缝切换。
 
@@ -28,6 +32,7 @@ auto_proxy/
 │   ├── watcher.sh                    # 纯事件驱动守护进程
 │   └── control.sh                    # 状态查询、热重载、原子写入、日志与测试拉起 CLI
 └── webroot/                          # KernelSU WebUI（MIUIX 风格）
+    ├── icon.svg
     ├── index.html
     ├── style.css
     └── app.js
