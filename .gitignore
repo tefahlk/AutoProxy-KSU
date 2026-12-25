@@ -1,0 +1,15 @@
+# Build outputs
+dist/
+*.zip
+
+# Local emulator & environment test scripts
+scripts/
+
+# OS / Editor artifacts
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.tmp
+*.log

@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <title>AutoProxy for KSU</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/internal/insets.css" onerror="this.remove()" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 顶部 MIUIX 标题栏 -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="topbar-title-group">
+          <h1 class="topbar-title">AutoProxy</h1>
+          <span class="topbar-subtitle" id="topbarSubtitle">按需自动开启代理</span>
+        </div>
+        <div class="topbar-actions">
+          <button class="icon-btn" id="btnRefresh" type="button" aria-label="刷新状态" title="刷新状态">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+              <path d="M21 3v6h-6" />
+            </svg>
+          </button>
+          <button class="icon-btn" id="btnSettings" type="button" aria-label="设置" title="设置与主题">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 主内容区域 -->
+    <main class="main-content">
+      <!-- 非 KSU 环境预览提示条 -->
+      <div class="preview-banner hidden" id="previewBanner">
+        <span class="preview-dot"></span>
+        <span>当前处于浏览器预览模式（模拟数据），刷入 KernelSU 后自动连接真机接口</span>
+      </div>
+
+      <!-- Tab 1: 控制面板 -->
+      <section class="tab-panel active" id="tab-control">
+        <!-- 核心状态卡片 -->
+        <div class="card hero-card">
+          <div class="status-pills-row">
+            <button class="status-pill" id="daemonPill" type="button" title="点击重启或启动守护进程">
+              <span class="dot" id="daemonDot"></span>
+              <span id="daemonStatusText">检测中...</span>
+            </button>
+            <div class="status-pill static-pill" id="proxyPill">
+              <span class="dot" id="proxyDot"></span>
+              <span id="proxyStatusText">TUN 检测中</span>
+            </div>
+          </div>
+
+          <div class="hero-main-row">
+            <div class="hero-copy">
+              <div class="hero-title">自动拉起代理</div>
+              <div class="hero-desc" id="heroDesc">打开白名单应用时静默开启，不自动关闭</div>
+            </div>
+            <label class="miuix-switch" aria-label="自动拉起代理总开关">
+              <input type="checkbox" id="switchEnabled" checked />
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+          </div>
+
+          <div class="hero-actions">
+            <button class="btn-primary capsule flex-1" id="btnTestTrigger" type="button">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="6 4 20 12 6 20 6 4" />
+              </svg>
+              <span>测试开启代理</span>
+            </button>
+            <button class="btn-secondary capsule" id="btnDaemonAction" type="button">重启监听</button>
+          </div>
+        </div>
+
+        <!-- 代理客户端切换卡片 -->
+        <div class="section-label">代理客户端</div>
+        <div class="card card-padded">
+          <div class="segmented" id="clientSegmented" role="tablist" aria-label="代理客户端模式">
+            <div class="segmented-thumb" id="segmentedThumb"></div>
+            <button class="segmented-btn active" type="button" data-mode="flclash" role="tab">FlClash</button>
+            <button class="segmented-btn" type="button" data-mode="cmfa" role="tab">CMFA</button>
+            <button class="segmented-btn" type="button" data-mode="custom" role="tab">自定义</button>
+          </div>
+
+          <div class="client-badges" id="clientBadges">
+            <div class="client-badge" id="badgeFlclash">
+              <span class="badge-name">FlClash</span>
+              <span class="badge-state" id="flclashState">检测中</span>
+            </div>
+            <div class="client-badge" id="badgeCmfa">
+              <span class="badge-name">CMFA</span>
+              <span class="badge-state" id="cmfaState">检测中</span>
+            </div>
+          </div>
+
+          <div class="cmd-preview-box" id="cmdPreviewBox">
+            <div class="cmd-preview-label">将执行的拉起命令</div>
+            <code class="cmd-preview-code" id="cmdPreviewCode">am start --user 0 -p com.follow.clash -a com.follow.clash.action.START</code>
+          </div>
+
+          <div class="custom-cmd-area hidden" id="customCmdArea">
+            <label class="cmd-preview-label" for="customCmdInput">自定义 Root 启动命令（单行）</label>
+            <textarea id="customCmdInput" class="miuix-textarea" rows="3" placeholder="例如：am start --user 0 -p com.example.proxy -a com.example.START"></textarea>
+            <div class="custom-cmd-footer">
+              <span class="helper-text">通过 sh -c 执行，保存后立即热更新</span>
+              <button class="btn-primary btn-sm capsule" id="btnSaveCustomCmd" type="button">保存命令</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 运行策略卡片 -->
+        <div class="section-label">触发策略</div>
+        <div class="card card-list">
+          <div class="pref-row col-mobile">
+            <div class="pref-row-top">
+              <div class="pref-text">
+                <div class="pref-title">防重复触发间隔</div>
+                <div class="pref-subtitle">开启代理后等待几秒再允许下次触发，避免短时间重复启动</div>
+              </div>
+              <div class="stepper">
+                <button class="stepper-btn" id="btnCooldownMinus" type="button" aria-label="减少防重复触发间隔">−</button>
+                <span class="stepper-val" id="cooldownValue">5s</span>
+                <button class="stepper-btn" id="btnCooldownPlus" type="button" aria-label="增加防重复触发间隔">+</button>
+              </div>
+            </div>
+            <div class="preset-row small-gap" id="cooldownPresets">
+              <button class="chip-sm" type="button" data-sec="3">3s</button>
+              <button class="chip-sm active" type="button" data-sec="5">5s</button>
+              <button class="chip-sm" type="button" data-sec="10">10s</button>
+              <button class="chip-sm" type="button" data-sec="15">15s</button>
+              <button class="chip-sm" type="button" data-sec="30">30s</button>
+            </div>
+          </div>
+
+          <div class="pref-divider"></div>
+
+          <div class="pref-row">
+            <div class="pref-text">
+              <div class="pref-title">多 VPN 兼容模式</div>
+              <div class="pref-subtitle">同时使用 Tailscale、公司内网 VPN 或抓包工具时开启，避免误判代理已开</div>
+            </div>
+            <label class="miuix-switch" aria-label="多 VPN 兼容模式">
+              <input type="checkbox" id="switchStrictVpn" />
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 首次使用须知卡片 -->
+        <div class="section-label">首次使用须知</div>
+        <div class="card notice-card">
+          <div class="notice-item">
+            <span class="notice-num">1</span>
+            <span>先手动打开 FlClash 或 CMFA 开启一次代理，完成系统 <strong>VpnService</strong> 首次授权弹窗。</span>
+          </div>
+          <div class="notice-item">
+            <span class="notice-num">2</span>
+            <span>如遇拉起较慢或代理被杀后台断流，可将代理客户端电池优化设为<strong>无限制</strong>。</span>
+          </div>
+          <div class="notice-item">
+            <span class="notice-num">3</span>
+            <span>本模块<strong>仅负责自动开启</strong>，需要断开时通过系统控制中心快捷磁贴或通知栏手动关闭。</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 2: 白名单应用 -->
+      <section class="tab-panel" id="tab-apps">
+        <!-- 搜索栏与手动添加 -->
+        <div class="search-bar-row">
+          <div class="search-box flex-1">
+            <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            <input type="text" id="appSearchInput" placeholder="搜索应用名称或包名" autocomplete="off" />
+            <button class="search-clear hidden" id="btnClearSearch" type="button" aria-label="清除搜索">×</button>
+          </div>
+          <button class="icon-circle-btn" id="btnAddPkgModal" type="button" aria-label="手动添加包名" title="手动添加包名">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- 常用外网应用快捷预置 -->
+        <div class="section-label">常用快捷添加</div>
+        <div class="preset-chips-wrap" id="presetChips"></div>
+
+        <!-- 过滤与统计栏 -->
+        <div class="apps-filter-bar">
+          <div class="apps-count" id="appsCountText">已选 0 个应用</div>
+          <label class="inline-toggle">
+            <span>显示全部系统应用</span>
+            <span class="miuix-switch switch-sm">
+              <input type="checkbox" id="switchShowSystem" />
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </span>
+          </label>
+        </div>
+
+        <!-- 应用列表 -->
+        <div class="card card-list" id="appsListCard">
+          <div class="empty-state" id="appsLoadingState">
+            <div class="spinner"></div>
+            <div class="empty-title">正在读取应用列表...</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 3: 运行日志 -->
+      <section class="tab-panel" id="tab-logs">
+        <div class="card card-list logs-control-card">
+          <div class="pref-row">
+            <div class="pref-text">
+              <div class="pref-title">记录运行日志</div>
+              <div class="pref-subtitle">仅保留最近 200 条记录，超出自动覆盖旧日志，便于排查异常</div>
+            </div>
+            <label class="miuix-switch" aria-label="记录运行日志">
+              <input type="checkbox" id="switchLogEnabled" checked />
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+          </div>
+
+          <div class="pref-divider"></div>
+
+          <div class="pref-row col-mobile">
+            <div class="pref-text">
+              <div class="pref-title">导出诊断日志</div>
+              <div class="pref-subtitle">附带设备环境、模块配置与运行日志，便于提交 GitHub Issue</div>
+            </div>
+            <div class="log-export-actions">
+              <button class="btn-primary btn-sm capsule flex-1" id="btnExportLogs" type="button">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                <span>导出日志文件</span>
+              </button>
+              <button class="btn-secondary btn-sm capsule" id="btnCopyLogs" type="button">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                </svg>
+                <span>复制日志</span>
+              </button>
+            </div>
+            <div class="export-path-hint hidden" id="exportPathHint"></div>
+          </div>
+        </div>
+
+        <div class="logs-header-row">
+          <div class="logs-count-text" id="logsCountText">最近 0 条记录</div>
+          <div class="logs-actions">
+            <button class="btn-secondary btn-sm capsule" id="btnRefreshLogs" type="button">刷新</button>
+            <button class="btn-danger-soft btn-sm capsule" id="btnClearLogs" type="button">清空</button>
+          </div>
+        </div>
+        <div class="card card-list" id="logsListCard">
+          <div class="empty-state">
+            <div class="empty-title">暂无运行记录</div>
+            <div class="empty-desc">打开白名单应用或点击“测试开启代理”后会在此显示</div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 底部 MIUIX 导航栏（支持正常贴底 / 悬浮胶囊底栏） -->
+    <nav class="bottom-nav" id="bottomNav" aria-label="主导航">
+      <div class="nav-indicator" id="navIndicator" aria-hidden="true"></div>
+      <button class="nav-item active" type="button" data-tab="control">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="7" rx="2" />
+          <rect x="14" y="3" width="7" height="7" rx="2" />
+          <rect x="3" y="14" width="7" height="7" rx="2" />
+          <rect x="14" y="14" width="7" height="7" rx="2" />
+        </svg>
+        <span>控制</span>
+      </button>
+      <button class="nav-item" type="button" data-tab="apps">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 11l3 3L22 4" />
+          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+        </svg>
+        <span>应用</span>
+      </button>
+      <button class="nav-item" type="button" data-tab="logs">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+          <path d="M14 2v6h6" />
+          <path d="M8 13h8M8 17h5" />
+        </svg>
+        <span>日志</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- 底部弹窗：设置与主题 -->
+  <div class="sheet-backdrop hidden" id="settingsSheet">
+    <div class="sheet-panel settings-sheet-panel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="sheet-handle"></div>
+      <h2 class="sheet-title" id="settingsTitle">设置</h2>
+
+      <div class="settings-section-title">主题设置</div>
+      <div class="settings-card">
+        <div class="pref-row col-mobile">
+          <div class="pref-text">
+            <div class="pref-title">颜色模式</div>
+            <div class="pref-subtitle">切换界面深浅外观风格</div>
+          </div>
+          <div class="segmented" id="themeSegmented" role="tablist" aria-label="颜色模式">
+            <div class="segmented-thumb" id="themeSegmentedThumb"></div>
+            <button class="segmented-btn active" type="button" data-theme-mode="auto" role="tab">跟随系统</button>
+            <button class="segmented-btn" type="button" data-theme-mode="light" role="tab">浅色</button>
+            <button class="segmented-btn" type="button" data-theme-mode="dark" role="tab">深色</button>
+          </div>
+        </div>
+
+        <div class="pref-divider"></div>
+
+        <div class="pref-row col-mobile">
+          <div class="pref-text">
+            <div class="pref-title">底栏样式</div>
+            <div class="pref-subtitle">切换贴底导航栏或 MIUIX 悬浮胶囊底栏</div>
+          </div>
+          <div class="segmented segmented-2" id="navStyleSegmented" role="tablist" aria-label="底栏样式">
+            <div class="segmented-thumb" id="navStyleSegmentedThumb"></div>
+            <button class="segmented-btn active" type="button" data-nav-style="normal" role="tab">正常底栏</button>
+            <button class="segmented-btn" type="button" data-nav-style="floating" role="tab">悬浮底栏</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-section-title">关于与帮助</div>
+      <div class="settings-card">
+        <button class="pref-row pref-row-link" id="btnOpenGuideFromSettings" type="button">
+          <div class="pref-text">
+            <div class="pref-title">使用与真机验收指引</div>
+            <div class="pref-subtitle">查看零轮询原理、客户端兼容与验收步骤</div>
+          </div>
+          <svg class="chevron-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m9 18 6-6-6-6" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="sheet-actions">
+        <button class="btn-primary capsule flex-1" type="button" data-close="settingsSheet">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 底部弹窗：手动添加包名 -->
+  <div class="sheet-backdrop hidden" id="addPkgSheet">
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="addPkgTitle">
+      <div class="sheet-handle"></div>
+      <h2 class="sheet-title" id="addPkgTitle">手动添加包名</h2>
+      <p class="sheet-desc">输入完整 Android 应用包名，添加后立即热更新生效。</p>
+      <input type="text" class="miuix-input" id="manualPkgInput" placeholder="例如：com.google.android.youtube" autocomplete="off" autocapitalize="none" spellcheck="false" />
+      <div class="sheet-error hidden" id="manualPkgError"></div>
+      <div class="sheet-actions">
+        <button class="btn-secondary capsule flex-1" type="button" data-close="addPkgSheet">取消</button>
+        <button class="btn-primary capsule flex-1" type="button" id="btnConfirmAddPkg">添加并启用</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 底部弹窗：使用与验收指引 -->
+  <div class="sheet-backdrop hidden" id="guideSheet">
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+      <div class="sheet-handle"></div>
+      <h2 class="sheet-title" id="guideTitle">使用与真机验收清单</h2>
+      <div class="guide-list">
+        <div class="guide-row"><strong>零轮询原理</strong>：阻塞读取 <code>wm_set_resumed_activity</code> 事件流，息屏与静止时 0% CPU、不持 WakeLock。</div>
+        <div class="guide-row"><strong>FlClash 兼容</strong>：采用 <code>-p com.follow.clash -a com.follow.clash.action.START</code>，兼容新版 QuickActionActivity 与旧版 TempActivity。</div>
+        <div class="guide-row"><strong>CMFA 兼容</strong>：切换至 CMFA 后使用 <code>ExternalControlActivity</code> 与 <code>START_CLASH</code> 动作。</div>
+        <div class="guide-row"><strong>热更新生效</strong>：在 WebUI 修改开关、客户端模式或白名单后自动原子写入并发送 <code>USR1</code> 信号，无需重启手机。</div>
+        <div class="guide-row"><strong>验收步骤</strong>：① 确认顶部显示守护进程运行中；② 勾选 YouTube/Google；③ 关闭代理后打开目标 App，约 1 秒自动出现 VPN 图标。</div>
+      </div>
+      <div class="sheet-actions">
+        <button class="btn-primary capsule flex-1" type="button" data-close="guideSheet">知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MIUIX 轻提示 -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
